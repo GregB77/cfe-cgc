@@ -10,7 +10,7 @@ initializeApp({
 });
 const db = getDatabase();
 
-// 2. Vos séries INSEE (remplacez par vos codes idbank vérifiés sur insee.fr)
+// 2. Séries INSEE
 const SERIES = {
   ipc: "011814056",
   ipch: "011812231",
@@ -21,7 +21,7 @@ const SERIES = {
 
 async function run() {
   const idbanks = Object.values(SERIES).join("+");
-  const url = `https://bdm.insee.fr/series/sdmx/data/SERIES_BDM/${idbanks}?startPeriod=2026-01`;
+  const url = `https://bdm.insee.fr/series/sdmx/data/SERIES_BDM/${idbanks}?startPeriod=2015-01`;
 
   console.log("Récupération des données INSEE...");
   const response = await fetch(url);
