@@ -4,7 +4,7 @@
   "type": "module",
   "dependencies": {
     "fast-xml-parser": "^4.5.0",
-    "firebase-admin": "^12.7.0"
-    "@supabase/supabase-js": "^2.49.0",
+    "firebase-admin": "^12.7.0",
+    "@supabase/supabase-js": "^2.49.0"
   }
 }
