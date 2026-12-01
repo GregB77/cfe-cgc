@@ -3,7 +3,7 @@ import { XMLParser } from "fast-xml-parser";
 
 // 1. Initialisation avec la clé service_role (contourne la RLS côté serveur)
 const supabase = createClient(
-  process.env.SUPABASE_URL,
+  process.env.SUPABASE_DATABASE_URL,
   process.env.SUPABASE_SERVICE_ROLE_KEY
 );
 
@@ -18,7 +18,7 @@ const SERIES = {
 
 async function run() {
   const idbanks = Object.values(SERIES).join("+");
-  const url = `https://bdm.insee.fr/series/sdmx/data/SERIES_BDM/${idbanks}?startPeriod=2026-01`;
+  const url = `https://bdm.insee.fr/series/sdmx/data/SERIES_BDM/${idbanks}?startPeriod=2015-01`;
 
   console.log("Récupération des données INSEE...");
   const response = await fetch(url);
