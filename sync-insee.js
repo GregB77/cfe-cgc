@@ -12,11 +12,11 @@ const db = getDatabase();
 
 // 2. Vos séries INSEE (remplacez par vos codes idbank vérifiés sur insee.fr)
 const SERIES = {
-  ipc: "001763852",
-  ipch: "001762489",
-  energie: "001763865",
-  carburants: "001763870",
-  alimentation: "001763855",
+  ipc: "011814056",
+  ipch: "011812231",
+  energie: "011813867",
+  carburants: "011816628",
+  alimentation: "011813717",
 };
 
 async function run() {
