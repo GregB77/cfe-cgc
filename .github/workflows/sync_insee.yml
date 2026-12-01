@@ -1,0 +1,29 @@
+name: Synchronisation Indices INSEE
+
+on:
+  schedule:
+    # Le 20 de chaque mois à 07h00 UTC (08h00 heure d'hiver / 09h00 heure d'été à Paris)
+    - cron: "0 7 20 * *"
+  # Permet aussi de lancer le script manuellement depuis l'onglet Actions pour tester
+  workflow_dispatch:
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v4
+
+      - name: Configurer Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Installer les dépendances
+        run: npm install
+
+      - name: Exécuter la synchronisation INSEE -> Firestore
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: node sync-insee.js
