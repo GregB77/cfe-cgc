@@ -21,7 +21,7 @@ const SERIES = {
 
 async function run() {
   const idbanks = Object.values(SERIES).join("+");
-  const url = `https://bdm.insee.fr/series/sdmx/data/SERIES_BDM/${idbanks}?lastNObservations=1`;
+  const url = `https://bdm.insee.fr/series/sdmx/data/SERIES_BDM/${idbanks}?startPeriod=2015-01`;
 
   console.log("Récupération des données INSEE...");
   const response = await fetch(url);
@@ -52,12 +52,13 @@ async function run() {
     const key = idbankToKey[String(s.IDBANK)];
     if (!key) continue;
 
-    const obs = Array.isArray(s.Obs) ? s.Obs[s.Obs.length - 1] : s.Obs;
-    const period = obs.TIME_PERIOD; // ex: "2026-11"
-    const value = parseFloat(obs.OBS_VALUE);
+    const obsList = Array.isArray(s.Obs) ? s.Obs : [s.Obs];
+    for (const obs of obsList) {
+      const period = obs.TIME_PERIOD; // ex: "2026-01", "2026-02"...
+      const value = parseFloat(obs.OBS_VALUE);
 
-    if (!updatesByMonth[period]) updatesByMonth[period] = {};
-    updatesByMonth[period][key] = value;
+      if (!updatesByMonth[period]) updatesByMonth[period] = {};
+      updatesByMonth[period][key] = value;
   }
 
   // 3. Enregistrement dans Realtime Database sous /indices_insee/{YYYY-MM}
