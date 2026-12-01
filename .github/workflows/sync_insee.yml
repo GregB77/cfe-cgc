@@ -22,8 +22,9 @@ jobs:
 
       - name: Installer les dépendances
         run: npm install
-
-      - name: Exécuter la synchronisation INSEE -> Firestore
+        
+      - name: Exécuter la synchronisation INSEE -> Realtime Database
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          FIREBASE_DATABASE_URL: ${{ secrets.FIREBASE_DATABASE_URL }}
         run: node sync-insee.js
