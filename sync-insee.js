@@ -10,7 +10,7 @@ initializeApp({
 });
 const db = getDatabase();
 
-// 2. Vos séries INSEE (remplacez par vos codes idbank vérifiés sur insee.fr)
+// 2. Séries INSEE
 const SERIES = {
   ipc: "011814056",
   ipch: "011812231",
