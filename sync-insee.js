@@ -1,11 +1,14 @@
 import { initializeApp, cert } from "firebase-admin/app";
-import { getFirestore, FieldValue } from "firebase-admin/firestore";
+import { getDatabase, ServerValue } from "firebase-admin/database";
 import { XMLParser } from "fast-xml-parser";
 
-// 1. Initialisation de Firebase via le secret GitHub
+// 1. Initialisation avec l'URL de votre Realtime Database
 const serviceAccount = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT);
-initializeApp({ credential: cert(serviceAccount) });
-const db = getFirestore();
+initializeApp({
+  credential: cert(serviceAccount),
+  databaseURL: process.env.FIREBASE_DATABASE_URL,
+});
+const db = getDatabase();
 
 // 2. Vos séries INSEE (remplacez par vos codes idbank vérifiés sur insee.fr)
 const SERIES = {
@@ -57,17 +60,18 @@ async function run() {
     updatesByMonth[period][key] = value;
   }
 
-  // 3. Enregistrement dans Firestore (collection "indices_insee", 1 document par mois)
+  // 3. Enregistrement dans Realtime Database sous /indices_insee/{YYYY-MM}
   for (const [period, data] of Object.entries(updatesByMonth)) {
     await db
-      .collection("indices_insee")
-      .doc(period)
-      .set({ ...data, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+      .ref(`indices_insee/${period}`)
+      .update({ ...data, updatedAt: ServerValue.TIMESTAMP });
 
-    console.log(`Document "${period}" mis à jour :`, data);
+    console.log(`Nœud "indices_insee/${period}" mis à jour :`, data);
   }
 
   console.log("Synchronisation terminée.");
+  // Indispensable avec Realtime Database pour fermer la connexion WebSocket
+  process.exit(0);
 }
 
 run().catch((err) => {
