@@ -7,13 +7,13 @@ const supabase = createClient(
   process.env.SUPABASE_SERVICE_ROLE_KEY
 );
 
-// 2. Vos codes idbank vérifiés sur insee.fr
+// 2. Séries INSEE
 const SERIES = {
-  ipc: "VOTRE_IDBANK_IPC",
-  ipch: "VOTRE_IDBANK_IPCH",
-  energie: "VOTRE_IDBANK_ENERGIE",
-  carburants: "VOTRE_IDBANK_CARBURANTS",
-  alimentation: "VOTRE_IDBANK_ALIMENTATION",
+  ipc: "011814056",
+  ipch: "011812231",
+  energie: "011813867",
+  carburants: "011816628",
+  alimentation: "011813717",
 };
 
 async function run() {
