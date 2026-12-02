@@ -21,7 +21,7 @@ jobs:
       - name: Installer les dépendances
         run: npm install
         
-      - name: Exécuter la synchronisation INSEE -> Realtime Database & Supabase
+      - name: Exécuter la synchronisation INSEE
         env:
           FIREBASE_DATABASE_URL: ${{ secrets.FIREBASE_DATABASE_URL }}
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
