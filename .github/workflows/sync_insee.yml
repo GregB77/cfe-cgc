@@ -31,4 +31,4 @@ jobs:
           MYSQL_DATABASE: ${{ secrets.MYSQL_DATABASE }}
           MYSQL_USER: ${{ secrets.MYSQL_USER }}
           MYSQL_PASSWORD: ${{ secrets.MYSQL_PASSWORD }}
-        run: node sync_insee_heliohost.js # | node sync_insee_supabase.js | node sync_insee_realtime_database.js
+        run: node sync_insee.js
