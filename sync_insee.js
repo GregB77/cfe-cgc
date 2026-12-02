@@ -1,7 +1,7 @@
 import { XMLParser } from "fast-xml-parser";
 
 // Destination par défaut : "sql", "firebase" ou "supabase" (surchargeable via env.SORTIE)
-const SORTIE = process.env.SORTIE || "sql";
+const SORTIE = process.env.SORTIE || "firebase";
 
 // Paramètres des codes INSEE
 const SERIES = {
