@@ -1,8 +1,9 @@
 import { XMLParser } from "fast-xml-parser";
 
-// Choisir la destination : "sql", "firebase" ou "supabase".
-const sortie = "sql";
+// Destination par défaut : "sql", "firebase" ou "supabase" (surchargeable via env.SORTIE)
+const SORTIE = process.env.SORTIE || "sql";
 
+// Paramètres des codes INSEE
 const SERIES = {
   ipc: "011814056",
   ipch: "011812231",
@@ -16,17 +17,26 @@ const TABLE = "indices_insee";
 function requireEnv(name) {
   const value = process.env[name];
   if (!value) {
-    throw new Error(`La variable d'environnement ${name} est obligatoire pour la sortie "${sortie}".`);
+    throw new Error(`La variable d'environnement ${name} est obligatoire pour la sortie "${SORTIE}".`);
   }
   return value;
 }
 
+// Calcule N-1 glissant au format "AAAA-MM" (ex. "2025-12" en décembre 2026)
+function getRollingStartPeriod() {
+  const now = new Date();
+  const year = now.getUTCFullYear() - 1;
+  const month = String(now.getUTCMonth() + 1).padStart(2, "0");
+  return `${year}-${month}`;
+}
+
 async function fetchInseeData() {
   const idbanks = Object.values(SERIES).join("+");
-  const url = `https://bdm.insee.fr/series/sdmx/data/SERIES_BDM/${idbanks}?startPeriod=2015-01`;
+  const startPeriod = getRollingStartPeriod();
+  const url = `https://bdm.insee.fr/series/sdmx/data/SERIES_BDM/${idbanks}?startPeriod=${startPeriod}`;
 
-  console.log("Récupération des données INSEE...");
-  const response = await fetch(url);
+  console.log(`Récupération des données INSEE depuis ${startPeriod}...`);
+  const response = await fetch(url, { signal: AbortSignal.timeout(15_000) });
   if (!response.ok) {
     throw new Error(`Erreur API INSEE : ${response.status} ${response.statusText}`);
   }
@@ -69,8 +79,8 @@ async function fetchInseeData() {
 }
 
 async function writeToSql(updatesByMonth) {
-  const mysql = await import("mysql2/promise");
-  const connection = await mysql.createConnection({
+  const { createConnection } = await import("mysql2/promise");
+  const connection = await createConnection({
     host: requireEnv("MYSQL_HOST"),
     port: Number(process.env.MYSQL_PORT || 3306),
     user: requireEnv("MYSQL_USER"),
@@ -79,31 +89,36 @@ async function writeToSql(updatesByMonth) {
   });
 
   try {
-    for (const [period, data] of Object.entries(updatesByMonth)) {
-      const values = [
-        data.ipc ?? null,
-        data.ipch ?? null,
-        data.energie ?? null,
-        data.carburants ?? null,
-        data.alimentation ?? null,
-      ];
+    const entries = Object.entries(updatesByMonth).sort(([a], [b]) => a.localeCompare(b));
+    const placeholders = entries.map(() => "(?, ?, ?, ?, ?, ?)").join(", ");
+    const params = entries.flatMap(([period, data]) => [
+      period,
+      data.ipc ?? null,
+      data.ipch ?? null,
+      data.energie ?? null,
+      data.carburants ?? null,
+      data.alimentation ?? null,
+    ]);
 
-      await connection.execute(
-        `INSERT INTO ${TABLE} (period, ipc, ipch, energie, carburants, alimentation)
-         VALUES (?, ?, ?, ?, ?, ?)
-         ON DUPLICATE KEY UPDATE
-           ipc = ?, ipch = ?, energie = ?, carburants = ?, alimentation = ?`,
-        [period, ...values, ...values],
-      );
-      console.log(`Ligne SQL "${period}" synchronisée.`);
-    }
+    await connection.query(
+      `INSERT INTO ${TABLE} (period, ipc, ipch, energie, carburants, alimentation)
+       VALUES ${placeholders}
+       ON DUPLICATE KEY UPDATE
+         ipc = VALUES(ipc),
+         ipch = VALUES(ipch),
+         energie = VALUES(energie),
+         carburants = VALUES(carburants),
+         alimentation = VALUES(alimentation)`,
+      params,
+    );
+    console.log(`${entries.length} mois synchronisés avec SQL.`);
   } finally {
     await connection.end();
   }
 }
 
 async function writeToFirebase(updatesByMonth) {
-  const { cert, initializeApp } = await import("firebase-admin/app");
+  const { cert, deleteApp, initializeApp } = await import("firebase-admin/app");
   const { getDatabase, ServerValue } = await import("firebase-admin/database");
 
   let serviceAccount;
@@ -116,18 +131,26 @@ async function writeToFirebase(updatesByMonth) {
     throw error;
   }
 
-  initializeApp({
+  const app = initializeApp({
     credential: cert(serviceAccount),
     databaseURL: requireEnv("FIREBASE_DATABASE_URL"),
   });
-  const db = getDatabase();
 
-  for (const [period, data] of Object.entries(updatesByMonth)) {
-    await db.ref(`${TABLE}/${period}`).update({
-      ...data,
-      updatedAt: ServerValue.TIMESTAMP,
-    });
-    console.log(`Nœud Firebase "${TABLE}/${period}" mis à jour.`);
+  try {
+    const db = getDatabase(app);
+    const payload = {};
+
+    for (const [period, data] of Object.entries(updatesByMonth)) {
+      for (const [key, value] of Object.entries(data)) {
+        payload[`${period}/${key}`] = value;
+      }
+      payload[`${period}/updatedAt`] = ServerValue.TIMESTAMP;
+    }
+
+    await db.ref(TABLE).update(payload);
+    console.log(`${Object.keys(updatesByMonth).length} mois synchronisés avec Firebase.`);
+  } finally {
+    await deleteApp(app);
   }
 }
 
@@ -156,17 +179,17 @@ async function run() {
     firebase: writeToFirebase,
     supabase: writeToSupabase,
   };
-  const writer = writers[sortie];
+  const writer = writers[SORTIE];
   if (!writer) {
-    throw new Error(`Sortie inconnue : "${sortie}". Valeurs autorisées : ${Object.keys(writers).join(", ")}.`);
+    throw new Error(`Sortie inconnue : "${SORTIE}". Valeurs autorisées : ${Object.keys(writers).join(", ")}.`);
   }
 
   const updatesByMonth = await fetchInseeData();
   await writer(updatesByMonth);
-  console.log(`Synchronisation ${sortie} terminée.`);
+  console.log(`Synchronisation ${SORTIE} terminée.`);
 }
 
 run().catch((error) => {
-  console.error(`Échec de la synchronisation ${sortie} :`, error);
+  console.error(`Échec de la synchronisation ${SORTIE} :`, error);
   process.exitCode = 1;
 });
