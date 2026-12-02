@@ -8,6 +8,7 @@ const SERIES = {
   energie: "011813867",
   carburants: "011816628",
   alimentation: "011813717",
+}
 
 async function run() {
   const idbanks = Object.values(SERIES).join("+");
