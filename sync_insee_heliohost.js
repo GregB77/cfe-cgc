@@ -1,14 +1,13 @@
 import mysql from "mysql2/promise";
 import { XMLParser } from "fast-xml-parser";
 
-// 1. Vos codes idbank vérifiés sur insee.fr
+// 1. Séries INSEE
 const SERIES = {
-  ipc: "VOTRE_IDBANK_IPC",
-  ipch: "VOTRE_IDBANK_IPCH",
-  energie: "VOTRE_IDBANK_ENERGIE",
-  carburants: "VOTRE_IDBANK_CARBURANTS",
-  alimentation: "VOTRE_IDBANK_ALIMENTATION",
-};
+  ipc: "011814056",
+  ipch: "011812231",
+  energie: "011813867",
+  carburants: "011816628",
+  alimentation: "011813717",
 
 async function run() {
   const idbanks = Object.values(SERIES).join("+");
